@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ඔයාට Christmas තෑග්ගක් 🎁</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#0d1b3d;font-family:"Noto Sans Sinhala",system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%}
+button{position:fixed;inset:0;width:100%;background:transparent;border:0;cursor:pointer;color:#ffe9b0;font:600 1.15rem inherit;display:flex;align-items:flex-end;justify-content:center;padding-bottom:14vh}
+button:focus-visible{outline:3px solid #ffd166;outline-offset:-6px}
+#msg{position:fixed;left:0;right:0;bottom:4vh;text-align:center;color:#fff4d6;padding:0 16px;opacity:0;transition:opacity 2s 2.5s;pointer-events:none}
+#msg h1{font:italic 700 clamp(2rem,9vw,3.4rem) Georgia,serif;text-shadow:0 0 18px #ffb703}
+#msg p{margin-top:6px;font-size:1.05rem}
+.open #msg{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg" aria-live="polite">
+  <h1>Merry Christmas</h1>
+  <p id="wish"></p>
+</div>
+<button id="btn">තෑග්ග open කරන්න tap කරන්න</button>
+<script>
+// ↓↓ මෙතන නම සහ message එක වෙනස් කරන්න
+const NAME = "";
+const WISH = "සතුට, ආදරය පිරුණු සුබ නත්තලක් වේවා! ❤️";
+document.getElementById("wish").textContent = (NAME ? NAME + ", " : "") + WISH;
+
+const c = document.getElementById("c"), x = c.getContext("2d");
+let W, H, open = 0, start = 0;
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+onresize=size;size();
+const R=Math.random;
+const snow=Array.from({length:130},()=>({x:R(),y:R(),r:R()*2+.6,s:R()*.0012+.0004}));
+const leaves=Array.from({length:900},(_,i)=>({h:Math.sqrt(R()),a:R()*6.283,d:.55+R()*.45,c:["#1f9d55","#2fbf71","#147a43","#6fdc8c"][i%4]}));
+const lights=Array.from({length:110},(_,i)=>({h:.04+i/115,a:i*.42,c:["#ff4d6d","#ffd166","#4cc9f0","#ffffff"][i%4]}));
+let sparks=[];
+
+function dot(px,py,r,col,glow){x.fillStyle=col;x.shadowColor=col;x.shadowBlur=glow||0;x.beginPath();x.arc(px,py,r,0,6.283);x.fill();x.shadowBlur=0}
+function star(px,py,r){x.fillStyle="#ffd166";x.shadowColor="#ffb703";x.shadowBlur=30;x.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,q=i%2?r*.45:r;x.lineTo(px+Math.cos(a)*q,py+Math.sin(a)*q)}x.fill();x.shadowBlur=0}
+function box(cx,cy,s,lift){
+  x.fillStyle="#c1121f";x.fillRect(cx-s/2,cy,s,s*.75);
+  x.fillStyle="#ffd166";x.fillRect(cx-s*.08,cy,s*.16,s*.75);
+  x.save();x.translate(cx,cy-lift);x.rotate(lift/600);
+  x.fillStyle="#e5383b";x.fillRect(-s*.56,-s*.18,s*1.12,s*.2);
+  x.fillStyle="#ffd166";x.fillRect(-s*.08,-s*.18,s*.16,s*.2);
+  x.strokeStyle="#ffd166";x.lineWidth=s*.06;
+  for(const k of[-1,1]){x.beginPath();x.ellipse(k*s*.14,-s*.27,s*.15,s*.08,k*.4,0,6.283);x.stroke()}
+  x.restore();
+}
+function draw(t){
+  x.clearRect(0,0,W,H);
+  for(const f of snow){f.y=(f.y+f.s)%1;dot(f.x*W+Math.sin(t/900+f.r*9)*8,f.y*H,f.r,"rgba(255,255,255,.8)")}
+  const cx=W/2;
+  if(!open){
+    const s=Math.min(W*.45,190);
+    box(cx,H*.45+Math.sin(t/350)*6,s,0);
+  }else{
+    const e=(t-start)/1000, g=1-Math.pow(1-Math.min(e/2.5,1),3);
+    const th=Math.min(H*.58,W*1.25), base=H*.72, tw=Math.min(W*.4,th*.42);
+    x.fillStyle="#7a4a21";x.fillRect(cx-tw*.1,base-4,tw*.2,th*.08*g);
+    const items=[];
+    for(const p of leaves) if(p.h>1-g){const a=p.a+t/2600,r=tw*p.h*p.d;items.push([Math.sin(a),cx+Math.cos(a)*r,base-th*(1-p.h)+Math.sin(a)*r*.22,p.c,2+p.h*2.5,0])}
+    lights.forEach((p,i)=>{const h=1-p.h;if(h>1-g){const a=p.a+t/2600,r=tw*h*1.02,on=.5+.5*Math.sin(t/250+i*1.7);items.push([Math.sin(a),cx+Math.cos(a)*r,base-th*(1-h)+Math.sin(a)*r*.22,p.c,2+on*2,8+on*14])}});
+    items.sort((a,b)=>a[0]-b[0]);
+    for(const i of items){x.globalAlpha=.6+.4*(i[0]+1)/2;dot(i[1],i[2],i[4],i[3],i[5])}
+    x.globalAlpha=1;
+    if(e>2) star(cx,base-th-8,Math.min(1,(e-2)*2)*(18+Math.sin(t/300)*2));
+    for(const p of sparks){p.x+=p.vx;p.y+=p.vy;p.vy+=.12;p.l-=.012;x.globalAlpha=Math.max(p.l,0);dot(p.x,p.y,3,p.c)}
+    x.globalAlpha=1;sparks=sparks.filter(p=>p.l>0);
+    const s=Math.min(W*.16,70);
+    if(e<1.5){x.globalAlpha=1-e/1.5;box(cx,H*.45,Math.min(W*.45,190),e*220);x.globalAlpha=1}
+    if(e>1){x.globalAlpha=Math.min(1,e-1);box(cx-tw*.7,base-s*.5,s,0);box(cx+tw*.7,base-s*.4,s*.8,0);x.globalAlpha=1}
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+function jingle(){
+  try{
+    const A=new(window.AudioContext||window.webkitAudioContext)();
+    const n={C:523,D:587,E:659,F:698,G:784};
+    let t=A.currentTime+.3;
+    "E1 E1 E2 E1 E1 E2 E1 G1 C1 D1 E4 F1 F1 F1 F1 F1 E1 E1 E1 E1 D1 D1 E1 D2 G2".split(" ").forEach(k=>{
+      const o=A.createOscillator(),v=A.createGain(),d=+k[1]*.24;
+      o.type="triangle";o.frequency.value=n[k[0]];
+      v.gain.setValueAtTime(.18,t);v.gain.exponentialRampToValueAtTime(.001,t+d);
+      o.connect(v).connect(A.destination);o.start(t);o.stop(t+d);t+=d;
+    });
+  }catch(e){}
+}
+document.getElementById("btn").onclick=function(){
+  open=1;start=performance.now();this.remove();document.body.classList.add("open");jingle();
+  for(let i=0;i<150;i++){const a=R()*6.283,v=R()*8;sparks.push({x:W/2,y:H*.45,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4,l:1,c:["#ff4d6d","#ffd166","#4cc9f0","#6fdc8c"][i%4]})}
+};
+</script>
+</body>
+</html>
